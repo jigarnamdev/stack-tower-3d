@@ -6,6 +6,8 @@ import { cgSdk } from './cg-sdk.js';
 const canvas = document.getElementById('game-canvas');
 const sound = new SoundManager();
 const ui = new UIController();
+let gamesSinceMidgameAd = 0;
+let adInProgress = false;
 
 // Initialize CrazyGames SDK v3 (gracefully no-ops outside CrazyGames)
 cgSdk.init((muted) => {
@@ -31,7 +33,8 @@ const game = new StackTowerGame(canvas, sound, {
     if (isNewBest && score > 0) {
       cgSdk.happytime();
     }
-    ui.showGameOver(score, bestScore, isNewBest);
+    const canOfferRewardAd = cgSdk.isAdSupported() && game.canContinueWithAd();
+    ui.showGameOver(score, bestScore, isNewBest, canOfferRewardAd);
   }
 });
 
@@ -64,10 +67,68 @@ function resumeGame() {
 }
 
 function restartGame() {
+  if (adInProgress) return;
   sound.playClick();
   ui.setScreen('playing');
   game.restart();
   cgSdk.gameplayStart();
+}
+
+function playAgainWithAdCheck() {
+  if (adInProgress) return;
+  gamesSinceMidgameAd += 1;
+  if (cgSdk.isAdSupported() && gamesSinceMidgameAd >= 2) {
+    gamesSinceMidgameAd = 0;
+    adInProgress = true;
+    ui.buttons.playAgain.disabled = true;
+    cgSdk.requestAd('midgame', {
+      onStarted: () => {
+        sound.setPlatformMuted(true);
+      },
+      onFinished: () => {
+        adInProgress = false;
+        ui.buttons.playAgain.disabled = false;
+        sound.setPlatformMuted(cgSdk.platformMuted);
+        restartGame();
+      },
+      onError: () => {
+        adInProgress = false;
+        ui.buttons.playAgain.disabled = false;
+        sound.setPlatformMuted(cgSdk.platformMuted);
+        restartGame();
+      }
+    });
+    return;
+  }
+  restartGame();
+}
+
+function continueWithRewardedAd() {
+  if (adInProgress || !game.canContinueWithAd()) return;
+  sound.playClick();
+  adInProgress = true;
+  ui.buttons.continueAd.disabled = true;
+  ui.buttons.continueAd.textContent = 'LOADING AD...';
+
+  cgSdk.requestAd('rewarded', {
+    onStarted: () => {
+      sound.setPlatformMuted(true);
+    },
+    onFinished: () => {
+      adInProgress = false;
+      sound.setPlatformMuted(cgSdk.platformMuted);
+      if (game.continueAfterAd()) {
+        ui.setScreen('playing');
+        cgSdk.gameplayStart();
+      }
+    },
+    onError: () => {
+      adInProgress = false;
+      sound.setPlatformMuted(cgSdk.platformMuted);
+      ui.buttons.continueAd.disabled = false;
+      ui.buttons.continueAd.textContent = 'AD UNAVAILABLE';
+    }
+  });
 }
 
 function goToMenu() {
@@ -84,7 +145,8 @@ ui.buttons.restart.addEventListener('click', restartGame);
 ui.buttons.resume.addEventListener('click', resumeGame);
 ui.buttons.pauseRestart.addEventListener('click', restartGame);
 ui.buttons.pauseMenu.addEventListener('click', goToMenu);
-ui.buttons.playAgain.addEventListener('click', restartGame);
+ui.buttons.playAgain.addEventListener('click', playAgainWithAdCheck);
+ui.buttons.continueAd.addEventListener('click', continueWithRewardedAd);
 ui.buttons.menu.addEventListener('click', goToMenu);
 
 ui.sfxButtons.forEach((btn) => {
@@ -124,7 +186,7 @@ window.addEventListener('keydown', (e) => {
     } else if (game.state === 'menu') {
       startGame();
     } else if (game.state === 'gameover') {
-      restartGame();
+      playAgainWithAdCheck();
     }
   } else if (e.code === 'Escape' || e.code === 'KeyP') {
     if (game.state === 'playing') {

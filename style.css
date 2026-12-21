@@ -393,6 +393,23 @@ body {
   box-shadow: 0 14px 32px rgba(255, 107, 107, 0.55);
 }
 
+.btn-reward {
+  background: linear-gradient(135deg, #ffd166 0%, #f59e0b 100%);
+  color: #0f172a;
+  box-shadow: 0 10px 26px rgba(255, 209, 102, 0.35);
+}
+
+.btn-reward:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(255, 209, 102, 0.5);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+
 .btn-secondary {
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;

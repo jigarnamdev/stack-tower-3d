@@ -19,6 +19,7 @@ export class StackTowerGame {
     this.bestScore = Number(localStorage.getItem(BEST_SCORE_KEY) || 0);
     this.combo = 0;
     this.level = 0;
+    this.revivedThisRun = false;
     this.baseHue = Math.floor(Math.random() * 360);
 
     this.stack = [];
@@ -212,11 +213,29 @@ export class StackTowerGame {
   start() {
     this._buildInitialTower();
     this.state = 'playing';
+    this.revivedThisRun = false;
     this._spawnNextBlock();
     this.sound.ensureContext();
     this.sound.startMusic();
     this.callbacks.onScoreChange?.(this.score, this.bestScore);
     this.callbacks.onComboChange?.(0);
+  }
+
+  canContinueWithAd() {
+    return this.state === 'gameover' && !this.revivedThisRun && this.stack.length > 0;
+  }
+
+  continueAfterAd() {
+    if (!this.canContinueWithAd()) return false;
+    this.revivedThisRun = true;
+    this.level = Math.max(0, this.level - 1);
+    this.cameraZoomOffset = 0;
+    this.state = 'playing';
+    this.lastTime = performance.now();
+    this._spawnNextBlock();
+    this.sound.ensureContext();
+    this.sound.startMusic();
+    return true;
   }
 
   pause() {

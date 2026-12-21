@@ -34,6 +34,7 @@ export class UIController {
       pauseRestart: document.getElementById('pause-restart-btn'),
       pauseMenu: document.getElementById('pause-menu-btn'),
       playAgain: document.getElementById('play-again-btn'),
+      continueAd: document.getElementById('continue-ad-btn'),
       menu: document.getElementById('menu-btn')
     };
   }
@@ -101,13 +102,18 @@ export class UIController {
     }, 850);
   }
 
-  showGameOver(score, bestScore, isNewBest) {
+  showGameOver(score, bestScore, isNewBest, showContinueAd = false) {
     this.finalScore.textContent = String(score);
     this.gameoverBest.textContent = String(bestScore);
     if (isNewBest && score > 0) {
       this.newBestBadge.classList.remove('hidden');
     } else {
       this.newBestBadge.classList.add('hidden');
+    }
+    if (this.buttons.continueAd) {
+      this.buttons.continueAd.classList.toggle('hidden', !showContinueAd);
+      this.buttons.continueAd.disabled = false;
+      this.buttons.continueAd.textContent = '▶ WATCH AD TO CONTINUE';
     }
     this.updateCombo(0);
     this.setScreen('gameover');
