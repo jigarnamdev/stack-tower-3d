@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>STACK TOWER 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Stack Tower 3D Game Canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-scores">
+          <div class="score-pill">
+            <span class="pill-label">SCORE</span>
+            <span id="score-display" class="pill-value">0</span>
+          </div>
+          <div class="score-pill best-pill">
+            <span class="pill-label">BEST</span>
+            <span id="best-display" class="pill-value">0</span>
+          </div>
+        </div>
+
+        <div class="hud-controls">
+          <button id="sfx-btn" class="icon-btn" type="button" title="Toggle Sound Effects" aria-label="Toggle Sound Effects">
+            <span class="icon-on">🔊</span>
+            <span class="icon-off hidden">🔇</span>
+          </button>
+          <button id="music-btn" class="icon-btn" type="button" title="Toggle Background Music" aria-label="Toggle Background Music">
+            <span class="icon-on">🎵</span>
+            <span class="icon-off hidden">🎵</span>
+          </button>
+          <button id="pause-btn" class="icon-btn" type="button" title="Pause Game" aria-label="Pause Game">⏸</button>
+          <button id="restart-btn" class="icon-btn" type="button" title="Restart Game" aria-label="Restart Game">↻</button>
+        </div>
+      </div>
+
+      <div id="combo-badge" class="combo-badge hidden">
+        <span id="combo-text">PERFECT x2</span>
+      </div>
+
+      <div id="score-popup-layer" class="score-popup-layer"></div>
+    </div>
+
+    <!-- Main Menu Screen -->
+    <div id="menu-screen" class="screen active">
+      <div class="menu-audio-bar">
+        <button id="menu-sfx-btn" class="icon-btn" type="button" title="Toggle Sound Effects" aria-label="Toggle Sound Effects">
+          <span class="icon-on">🔊</span>
+          <span class="icon-off hidden">🔇</span>
+        </button>
+        <button id="menu-music-btn" class="icon-btn" type="button" title="Toggle Background Music" aria-label="Toggle Background Music">
+          <span class="icon-on">🎵</span>
+          <span class="icon-off hidden">🎵</span>
+        </button>
+      </div>
+
+      <div class="card menu-card">
+        <div class="logo-stack" aria-hidden="true">
+          <span class="logo-block b1"></span>
+          <span class="logo-block b2"></span>
+          <span class="logo-block b3"></span>
+        </div>
+        <h1 class="game-title">
+          <span class="title-stack">STACK</span>
+          <span class="title-tower">TOWER <span class="title-3d">3D</span></span>
+        </h1>
+        <p class="subtitle">Drop blocks with precision. Build to the sky.</p>
+
+        <div class="best-banner">
+          <span class="best-banner-label">BEST SCORE</span>
+          <span id="menu-best-score" class="best-banner-value">0</span>
+        </div>
+
+        <button id="play-btn" class="btn btn-primary btn-lg" type="button">
+          <span>PLAY NOW</span>
+        </button>
+
+        <div class="instructions">
+          <div class="instruction-item">
+            <span class="key-badge">SPACE</span> or <span class="key-badge">CLICK / TAP</span>
+            <span class="instruction-text">Drop the moving block</span>
+          </div>
+          <div class="instruction-item">
+            <span class="key-badge accent">PERFECT</span>
+            <span class="instruction-text">+5 bonus &amp; combo multiplier</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="pause-screen" class="screen">
+      <div class="card modal-card">
+        <h2 class="modal-title">PAUSED</h2>
+        <p class="modal-subtitle">Take a breather. Your tower awaits.</p>
+        <div class="modal-actions">
+          <button id="resume-btn" class="btn btn-primary" type="button">RESUME</button>
+          <button id="pause-restart-btn" class="btn btn-secondary" type="button">RESTART</button>
+          <button id="pause-menu-btn" class="btn btn-ghost" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="screen">
+      <div class="card modal-card gameover-card">
+        <div id="new-best-badge" class="new-best-badge hidden">★ NEW BEST SCORE ★</div>
+        <h2 class="modal-title gameover-title">GAME OVER</h2>
+
+        <div class="final-stats">
+          <div class="stat-box">
+            <span class="stat-label">FINAL SCORE</span>
+            <span id="final-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">BEST SCORE</span>
+            <span id="gameover-best" class="stat-value highlight">0</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="play-again-btn" class="btn btn-primary btn-lg" type="button">PLAY AGAIN</button>
+          <button id="menu-btn" class="btn btn-ghost" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
